@@ -87,6 +87,20 @@ public class StreamSettings extends Activity {
                     }
                 }
             });
+            item.setOnKeyListener(new View.OnKeyListener() {
+                @Override
+                public boolean onKey(View v, int keyCode, KeyEvent event) {
+                    // Into the settings at the first one, whichever is the nearest
+                    boolean rtl = v.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                    if (keyCode != (rtl ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT)) {
+                        return false;
+                    }
+                    if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                        fragment.focusList(0);
+                    }
+                    return true;
+                }
+            });
             categoryList.addView(item);
         }
 
