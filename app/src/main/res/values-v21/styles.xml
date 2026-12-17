@@ -7,8 +7,17 @@
     -->
     <style name="AppBaseTheme" parent="android:Theme.Material">
         <!-- API 21 theme customizations can go here. -->
-        <item name="android:statusBarColor">#212121</item>
-        <item name="android:navigationBarColor">#212121</item>
+        <item name="android:statusBarColor">@color/night</item>
+        <item name="android:navigationBarColor">@color/night</item>
+        <item name="android:windowBackground">@drawable/night</item>
+        <item name="android:colorPrimary">@color/night</item>
+        <item name="android:colorPrimaryDark">@color/night</item>
+        <item name="android:colorAccent">@color/text</item>
+        <item name="android:preferenceStyle">@style/Pref</item>
+        <item name="android:checkBoxPreferenceStyle">@style/Pref.Switch</item>
+        <item name="android:dialogPreferenceStyle">@style/Pref.Value</item>
+        <item name="android:preferenceCategoryStyle">@style/Pref.Category</item>
+        <item name="android:alertDialogTheme">@style/AlertTheme</item>
     </style>
 
 </resources>

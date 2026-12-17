@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><color android:color="@color/night"/></item>
+    <item>
+        <shape>
+            <gradient android:type="radial"
+                android:centerX="0.8" android:centerY="0.04"
+                android:gradientRadius="62%p"
+                android:startColor="@color/night_glow"
+                android:endColor="#002A3350"/>
+        </shape>
+    </item>
+</layer-list>

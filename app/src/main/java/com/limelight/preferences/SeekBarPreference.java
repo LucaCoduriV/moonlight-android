@@ -1,18 +1,18 @@
 package com.limelight.preferences;
 
-import android.app.AlertDialog;
 import android.content.Context;
 import android.os.Bundle;
 import android.preference.DialogPreference;
 import android.util.AttributeSet;
-import android.util.Log;
-import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.view.View.OnClickListener;
-import android.widget.Button;
-import android.widget.LinearLayout;
+import android.widget.FrameLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
+
+import com.limelight.R;
+import com.limelight.ui.Sheet;
 
 import java.util.Locale;
 
@@ -67,32 +67,32 @@ public class SeekBarPreference extends DialogPreference
         keyStepSize = attrs.getAttributeIntValue(SEEKBAR_SCHEMA_URL, "keyStep", 0);
     }
 
-    @Override
-    protected View onCreateDialogView() {
-
-        LinearLayout.LayoutParams params;
-        LinearLayout layout = new LinearLayout(context);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(6, 6, 6, 6);
-
-        TextView splashText = new TextView(context);
-        splashText.setPadding(30, 10, 30, 10);
-        if (dialogMessage != null) {
-            splashText.setText(dialogMessage);
+    private String format(int value) {
+        String t;
+        if (divisor != 1) {
+            float floatValue = value / (float)divisor;
+            t = String.format((Locale)null, "%.1f", floatValue);
         }
-        layout.addView(splashText);
+        else {
+            t = String.valueOf(value);
+        }
+        return suffix == null ? t : t.concat(suffix.length() > 1 ? " "+suffix : suffix);
+    }
 
-        valueText = new TextView(context);
-        valueText.setGravity(Gravity.CENTER_HORIZONTAL);
-        valueText.setTextSize(32);
-        // Default text for value; hides bug where OnSeekBarChangeListener isn't called when opacity is 0%
-        valueText.setText("0%");
-        params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        layout.addView(valueText, params);
+    private View createSlider() {
+        View layout = LayoutInflater.from(context).inflate(R.layout.pref_slider, new FrameLayout(context), false);
+        valueText = layout.findViewById(R.id.slider_value);
+        seekBar = layout.findViewById(R.id.slider_bar);
 
-        seekBar = new SeekBar(context);
+        readValue();
+        // OnSeekBarChangeListener isn't called when the value is 0
+        valueText.setText(format(currentValue));
+
+        seekBar.setMax(maxValue);
+        if (keyStepSize != 0) {
+            seekBar.setKeyProgressIncrement(keyStepSize);
+        }
+        seekBar.setProgress(currentValue);
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int value, boolean b) {
@@ -107,15 +107,7 @@ public class SeekBarPreference extends DialogPreference
                     return;
                 }
 
-                String t;
-                if (divisor != 1) {
-                    float floatValue = roundedValue / (float)divisor;
-                    t = String.format((Locale)null, "%.1f", floatValue);
-                }
-                else {
-                    t = String.valueOf(value);
-                }
-                valueText.setText(suffix == null ? t : t.concat(suffix.length() > 1 ? " "+suffix : suffix));
+                valueText.setText(format(roundedValue));
             }
 
             @Override
@@ -125,29 +117,25 @@ public class SeekBarPreference extends DialogPreference
             public void onStopTrackingTouch(SeekBar seekBar) {}
         });
 
-        layout.addView(seekBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        if (shouldPersist()) {
-            currentValue = getPersistedInt(defaultValue);
-        }
-
-        seekBar.setMax(maxValue);
-        if (keyStepSize != 0) {
-            seekBar.setKeyProgressIncrement(keyStepSize);
-        }
-        seekBar.setProgress(currentValue);
-
         return layout;
     }
 
-    @Override
-    protected void onBindDialogView(View v) {
-        super.onBindDialogView(v);
-        seekBar.setMax(maxValue);
-        if (keyStepSize != 0) {
-            seekBar.setKeyProgressIncrement(keyStepSize);
+    private void readValue() {
+        if (shouldPersist()) {
+            currentValue = getPersistedInt(defaultValue);
         }
-        seekBar.setProgress(currentValue);
+    }
+
+    /** The stored value was changed by something else. */
+    public void refresh() {
+        notifyChanged();
+    }
+
+    @Override
+    protected void onBindView(View view) {
+        super.onBindView(view);
+        readValue();
+        ((TextView) view.findViewById(R.id.pref_value)).setText(format(currentValue));
     }
 
     @Override
@@ -172,22 +160,44 @@ public class SeekBarPreference extends DialogPreference
         return currentValue;
     }
 
+    private void save() {
+        if (shouldPersist()) {
+            currentValue = seekBar.getProgress();
+            persistInt(currentValue);
+            callChangeListener(currentValue);
+            notifyChanged();
+        }
+    }
+
     @Override
-    public void showDialog(Bundle state) {
-        super.showDialog(state);
+    protected void showDialog(Bundle state) {
+        final Sheet sheet = new Sheet(context)
+                .title(getTitle())
+                .message(dialogMessage)
+                .content(createSlider())
+                .action(context.getText(android.R.string.ok), new Runnable() {
+                    @Override
+                    public void run() {
+                        save();
+                    }
+                })
+                .action(context.getText(android.R.string.cancel), null)
+                .focus(seekBar);
 
-        Button positiveButton = ((AlertDialog) getDialog()).getButton(AlertDialog.BUTTON_POSITIVE);
-        positiveButton.setOnClickListener(new OnClickListener() {
+        // OK on the slider itself is enough
+        seekBar.setOnKeyListener(new View.OnKeyListener() {
             @Override
-            public void onClick(View view) {
-                if (shouldPersist()) {
-                    currentValue = seekBar.getProgress();
-                    persistInt(seekBar.getProgress());
-                    callChangeListener(seekBar.getProgress());
+            public boolean onKey(View v, int keyCode, KeyEvent event) {
+                if (keyCode != KeyEvent.KEYCODE_DPAD_CENTER && keyCode != KeyEvent.KEYCODE_ENTER) {
+                    return false;
                 }
-
-                getDialog().dismiss();
+                if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                    save();
+                    sheet.dismiss();
+                }
+                return true;
             }
         });
+        sheet.show();
     }
 }

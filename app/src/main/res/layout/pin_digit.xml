@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Text.Title"
+    android:layout_width="@dimen/pin_width"
+    android:layout_height="@dimen/pin_height"
+    android:layout_marginLeft="6dp"
+    android:layout_marginRight="6dp"
+    android:background="@drawable/pin_bg"
+    android:gravity="center"
+    android:textSize="@dimen/pin_size" />

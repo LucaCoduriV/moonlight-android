@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:color="#70C6C9D1"/>
+    <item android:state_focused="true" android:color="@color/ink_soft"/>
+    <item android:state_selected="true" android:color="@color/ink_soft"/>
+    <item android:state_pressed="true" android:color="@color/ink_soft"/>
+    <item android:color="@color/text_soft"/>
+</selector>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="screen_h">36dp</dimen>
+    <dimen name="screen_v">28dp</dimen>
+    <dimen name="title_size">42sp</dimen>
+</resources>

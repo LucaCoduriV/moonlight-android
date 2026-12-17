@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Pref">
+        <item name="android:layout">@layout/pref_row</item>
+    </style>
+    <style name="Pref.Switch">
+        <item name="android:widgetLayout">@layout/pref_switch</item>
+    </style>
+    <style name="Pref.Value">
+        <item name="android:widgetLayout">@layout/pref_value</item>
+        <item name="android:positiveButtonText">@android:string/ok</item>
+        <item name="android:negativeButtonText">@android:string/cancel</item>
+    </style>
+    <style name="Pref.Category">
+        <item name="android:layout">@layout/pref_category</item>
+        <item name="android:shouldDisableView">false</item>
+        <item name="android:selectable">false</item>
+    </style>
+    <style name="AlertTheme" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/text</item>
+        <item name="android:colorBackgroundFloating">@color/sheet</item>
+    </style>
+</resources>

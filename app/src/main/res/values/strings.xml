@@ -144,7 +144,7 @@
     <string name="addpc_wrong_sitelocal">That address doesn\'t look right. You must use your router\'s public IP address for streaming over the Internet.</string>
 
     <!-- Preferences -->
-    <string name="category_basic_settings">Basic Settings</string>
+    <string name="category_basic_settings">Video</string>
     <string name="title_resolution_list">Video resolution</string>
     <string name="summary_resolution_list">Increase to improve image clarity. Decrease for better performance on lower end devices and slower networks.</string>
     <string name="title_native_res_dialog">Native Resolution Warning</string>
@@ -162,13 +162,13 @@
     <string name="fps_suffix_fps">FPS</string>
     <string name="title_native_fps_dialog">Native FPS Warning</string>
 
-    <string name="category_audio_settings">Audio Settings</string>
+    <string name="category_audio_settings">Audio</string>
     <string name="title_audio_config_list">Surround sound configuration</string>
     <string name="summary_audio_config_list">Enable 5.1 or 7.1 surround sound for home-theater systems</string>
     <string name="title_checkbox_enable_audiofx">Enable system equalizer support</string>
     <string name="summary_checkbox_enable_audiofx">Allows audio effects to function while streaming, but may increase audio latency</string>
 
-    <string name="category_gamepad_settings">Gamepad Settings</string>
+    <string name="category_gamepad_settings">Gamepad</string>
     <string name="title_checkbox_multi_controller">Automatic gamepad presence detection</string>
     <string name="summary_checkbox_multi_controller">Unchecking this option forces a gamepad to always be present</string>
     <string name="title_checkbox_vibrate_fallback">Emulate rumble support with vibration</string>
@@ -194,7 +194,7 @@
     <string name="title_checkbox_gamepad_motion_fallback">Emulate gamepad motion sensor support</string>
     <string name="summary_checkbox_gamepad_motion_fallback">Uses your device\'s built-in motion sensors if gamepad sensors are not supported by your connected gamepad or your Android version.\nNote: Enabling this option may cause your gamepad to appear as a PlayStation controller on the host.</string>
 
-    <string name="category_input_settings">Input Settings</string>
+    <string name="category_input_settings">Mouse and touch</string>
     <string name="title_checkbox_touchscreen_trackpad">Use the touchscreen as a trackpad</string>
     <string name="summary_checkbox_touchscreen_trackpad">If enabled, the touchscreen acts like a trackpad. If disabled, the touchscreen directly controls the mouse cursor.</string>
     <string name="title_checkbox_absolute_mouse_mode">Remote desktop mouse mode</string>
@@ -202,7 +202,7 @@
     <string name="title_checkbox_mouse_nav_buttons">Enable back and forward mouse buttons</string>
     <string name="summary_checkbox_mouse_nav_buttons">Enabling this option may break right clicking on some buggy devices</string>
 
-    <string name="category_on_screen_controls_settings">On-screen Controls Settings</string>
+    <string name="category_on_screen_controls_settings">On-screen controls</string>
     <string name="title_checkbox_show_onscreen_controls">Show on-screen controls</string>
     <string name="summary_checkbox_show_onscreen_controls">Show virtual controller overlay on touchscreen</string>
     <string name="title_checkbox_vibrate_osc">Enable vibration</string>
@@ -221,7 +221,7 @@
     <string name="dialog_title_osc_opacity">Change opacity</string>
     <string name="suffix_osc_opacity">%</string>
 
-    <string name="category_ui_settings">UI Settings</string>
+    <string name="category_ui_settings">Interface</string>
     <string name="title_checkbox_enable_pip">Enable Picture-in-Picture observer mode</string>
     <string name="summary_checkbox_enable_pip">Allows the stream to be viewed (but not controlled) while multitasking</string>
     <string name="title_language_list">Language</string>
@@ -229,13 +229,13 @@
     <string name="title_checkbox_small_icon_mode">Use small box art</string>
     <string name="summary_checkbox_small_icon_mode">Smaller box art in the app grid allows more apps to be visible on screen</string>
 
-    <string name="category_host_settings">Host Settings</string>
+    <string name="category_host_settings">Host PC</string>
     <string name="title_checkbox_enable_sops">Optimize game settings</string>
     <string name="summary_checkbox_enable_sops">Allow GFE to modify game settings for optimal streaming</string>
     <string name="title_checkbox_host_audio">Play audio on PC</string>
     <string name="summary_checkbox_host_audio">Play audio from the computer and this device</string>
 
-    <string name="category_advanced_settings">Advanced Settings</string>
+    <string name="category_advanced_settings">Advanced</string>
     <string name="title_unlock_fps">Unlock all possible frame rates</string>
     <string name="summary_unlock_fps">Streaming at 90 or 120 FPS may reduce latency on high-end devices but can cause lag or instability on devices that can\'t support it</string>
     <string name="title_checkbox_reduce_refresh_rate">Allow refresh rate reduction</string>
@@ -303,4 +303,31 @@
     <string name="analogscroll_none">None (both sticks move the mouse)</string>
     <string name="analogscroll_right">Right analog stick</string>
     <string name="analogscroll_left">Left analog stick</string>
+    <!-- Moonlit screens -->
+    <string name="pcs_title">Choose a PC</string>
+    <string name="pcs_add">Add a PC</string>
+    <string name="pcs_settings">Settings</string>
+    <string name="pcs_needs_pairing">Not paired yet</string>
+    <string name="pcs_in_game">Online, game running</string>
+    <string name="close">Close</string>
+    <string name="try_again">Try again</string>
+    <string name="library_running">Running</string>
+    <string name="library_play">Play</string>
+    <string name="library_resume">Resume</string>
+    <string name="library_options">Options</string>
+    <string name="library_all">All games</string>
+    <string name="library_hold">Hold %1$s</string>
+    <string name="library_loading">Loading games</string>
+    <string name="library_empty">No games here yet</string>
+    <string name="library_empty_text">Add games in Sunshine on %1$s and they will show up here.</string>
+    <string name="library_show_app">Show app</string>
+    <string name="pair_with">Pair with %1$s</string>
+    <string name="pair_instructions">On the PC, open the Sunshine web page, go to PIN and enter this code.</string>
+    <string name="pair_waiting">Waiting for the PC…</string>
+    <string name="addpc_where">Enter the PC’s IP address or name. Sunshine or GeForce Experience must be running on it.</string>
+    <string name="addpc_add">Add</string>
+    <string name="quit_title">Quit the running game?</string>
+    <string name="quit_yes">Quit</string>
+    <string name="delete_pc_title">Delete %1$s?</string>
+    <string name="delete_yes">Delete</string>
 </resources>

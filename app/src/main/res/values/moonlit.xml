@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="night">#07080B</color>
+    <color name="night_glow">#2A3350</color>
+    <color name="ink">#0B0C10</color>
+    <color name="ink_soft">#4B4F5A</color>
+    <color name="text">#FFFFFF</color>
+    <color name="text_soft">#C6C9D1</color>
+    <color name="surface">#14FFFFFF</color>
+    <color name="surface_strong">#24FFFFFF</color>
+    <color name="sheet">#1A1D26</color>
+    <color name="ok">#7EE2A0</color>
+    <color name="warn">#FFC869</color>
+    <color name="off">#8A8F9A</color>
+
+    <!-- The library is a row of covers on a TV, and only a grid on a touch screen -->
+    <bool name="cover_row">false</bool>
+
+    <dimen name="screen_h">20dp</dimen>
+    <dimen name="screen_v">16dp</dimen>
+    <dimen name="title_size">32sp</dimen>
+    <dimen name="body_size">16sp</dimen>
+    <dimen name="small_size">14sp</dimen>
+    <dimen name="pc_card_width">260dp</dimen>
+    <dimen name="pin_size">44sp</dimen>
+    <dimen name="pin_width">60dp</dimen>
+    <dimen name="pin_height">80dp</dimen>
+
+    <dimen name="title_gap">28dp</dimen>
+    <dimen name="pc_name_size">20sp</dimen>
+
+    <style name="Text">
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">@dimen/body_size</item>
+        <item name="android:fontFamily">@font/outfit_regular</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="Text.Soft">
+        <item name="android:textColor">@color/text_soft</item>
+        <item name="android:lineSpacingMultiplier">1.2</item>
+    </style>
+    <style name="Text.Title">
+        <item name="android:textSize">@dimen/title_size</item>
+        <item name="android:fontFamily">@font/outfit_light</item>
+    </style>
+    <style name="Text.Medium">
+        <item name="android:fontFamily">@font/outfit_medium</item>
+    </style>
+
+    <style name="Pill">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:minWidth">40dp</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+        <item name="android:background">@drawable/pill</item>
+        <item name="android:textColor">@color/on_pill</item>
+        <item name="android:textSize">@dimen/body_size</item>
+        <item name="android:fontFamily">@font/outfit_medium</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:outlineAmbientShadowColor">#A0FFFFFF</item>
+        <item name="android:outlineSpotShadowColor">#A0FFFFFF</item>
+    </style>
+    <style name="PillLabel" parent="Text.Medium">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:textColor">@color/on_pill</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:visibility">gone</item>
+    </style>
+    <style name="Key">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:minWidth">24dp</item>
+        <item name="android:paddingLeft">7dp</item>
+        <item name="android:paddingRight">7dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/key</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">@font/outfit_medium</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="SheetTheme" parent="android:Theme.Material.Dialog.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimAmount">0.72</item>
+        <item name="android:colorAccent">@color/text</item>
+        <item name="android:windowAnimationStyle">@style/SheetAnimation</item>
+        <item name="android:windowMinWidthMajor">0%</item>
+        <item name="android:windowMinWidthMinor">0%</item>
+    </style>
+    <style name="SheetAnimation">
+        <item name="android:windowEnterAnimation">@anim/sheet_in</item>
+        <item name="android:windowExitAnimation">@anim/sheet_out</item>
+    </style>
+    <style name="SceneTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/night</item>
+        <item name="android:colorAccent">@color/text</item>
+        <item name="android:windowAnimationStyle">@style/SceneAnimation</item>
+    </style>
+    <style name="SceneAnimation">
+        <item name="android:windowEnterAnimation">@android:anim/fade_in</item>
+        <item name="android:windowExitAnimation">@android:anim/fade_out</item>
+    </style>
+</resources>

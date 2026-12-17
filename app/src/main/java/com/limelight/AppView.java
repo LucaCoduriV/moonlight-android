@@ -2,19 +2,26 @@ package com.limelight;
 
 import java.io.IOException;
 import java.io.StringReader;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
 import com.limelight.computers.ComputerManagerListener;
 import com.limelight.computers.ComputerManagerService;
 import com.limelight.grid.AppGridAdapter;
+import com.limelight.grid.assets.DiskAssetLoader;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.http.PairingManager;
 import com.limelight.preferences.PreferenceConfiguration;
-import com.limelight.ui.AdapterFragment;
-import com.limelight.ui.AdapterFragmentCallbacks;
+import com.limelight.preferences.StreamSettings;
+import com.limelight.ui.BackdropView;
+import com.limelight.ui.CoverGrid;
+import com.limelight.ui.CoverRow;
+import com.limelight.ui.CoverView;
+import com.limelight.ui.Notice;
+import com.limelight.ui.Sheet;
 import com.limelight.utils.CacheHelper;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ServerHelper;
@@ -29,34 +36,29 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.database.DataSetObserver;
 import android.graphics.Bitmap;
-import android.graphics.drawable.BitmapDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
-import android.view.ContextMenu;
-import android.view.Menu;
-import android.view.MenuItem;
+import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.View;
-import android.view.ContextMenu.ContextMenuInfo;
-import android.widget.AbsListView;
 import android.widget.AdapterView;
-import android.widget.AdapterView.OnItemClickListener;
-import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.AdapterView.AdapterContextMenuInfo;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import org.xmlpull.v1.XmlPullParserException;
 
-public class AppView extends Activity implements AdapterFragmentCallbacks {
+public class AppView extends Activity {
     private AppGridAdapter appGridAdapter;
     private String uuidString;
     private ShortcutHelper shortcutHelper;
 
     private ComputerDetails computer;
     private ComputerManagerService.ApplistPoller poller;
-    private SpinnerDialog blockingLoadSpinner;
     private String lastRawApplist;
     private int lastRunningAppId;
     private boolean suspendGridUpdates;
@@ -64,12 +66,16 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
     private boolean showHiddenApps;
     private HashSet<Integer> hiddenAppIds = new HashSet<>();
 
-    private final static int START_OR_RESUME_ID = 1;
-    private final static int QUIT_ID = 2;
-    private final static int START_WITH_QUIT = 4;
-    private final static int VIEW_DETAILS_ID = 5;
-    private final static int CREATE_SHORTCUT_ID = 6;
-    private final static int HIDE_APP_ID = 7;
+    private TextView title, playHint, playKey, optionsKey;
+    private View rowPage, message;
+    private CoverRow row;
+    private CoverGrid grid;
+    private BackdropView backdrop;
+    private DiskAssetLoader artFiles;
+    private RecentApps recentApps;
+    private final ArrayList<AppObject> rowApps = new ArrayList<>();
+    private boolean useRow, gridOpen;
+    private OnBackInvokedCallback closeGridCallback;
 
     public final static String HIDDEN_APPS_PREF_FILENAME = "HiddenApps";
 
@@ -136,16 +142,7 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
                                 return;
                             }
 
-                            // Despite my best efforts to catch all conditions that could
-                            // cause the activity to be destroyed when we try to commit
-                            // I haven't been able to, so we have this try-catch block.
-                            try {
-                                getFragmentManager().beginTransaction()
-                                        .replace(R.id.appFragmentContainer, new AdapterFragment())
-                                        .commitAllowingStateLoss();
-                            } catch (IllegalStateException e) {
-                                e.printStackTrace();
-                            }
+                            showLibrary();
                         }
                     });
                 }
@@ -167,14 +164,8 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
             // Update the app grid adapter to create grid items with the correct layout
             appGridAdapter.updateLayoutWithPreferences(this, PreferenceConfiguration.readPreferences(this));
 
-            try {
-                // Reinflate the app grid itself to pick up the layout change
-                getFragmentManager().beginTransaction()
-                        .replace(R.id.appFragmentContainer, new AdapterFragment())
-                        .commitAllowingStateLoss();
-            } catch (IllegalStateException e) {
-                e.printStackTrace();
-            }
+            updateGridColumns();
+            appGridAdapter.notifyDataSetChanged();
         }
     }
 
@@ -203,7 +194,7 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
                         @Override
                         public void run() {
                             // Display a toast to the user and quit the activity
-                            Toast.makeText(AppView.this, getResources().getText(R.string.lost_connection), Toast.LENGTH_SHORT).show();
+                            Notice.show(AppView.this, getResources().getText(R.string.lost_connection), Toast.LENGTH_SHORT);
                             finish();
                         }
                     });
@@ -221,7 +212,7 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
                                     getResources().getString(R.string.scut_not_paired));
 
                             // Display a toast to the user and quit the activity
-                            Toast.makeText(AppView.this, getResources().getText(R.string.scut_not_paired), Toast.LENGTH_SHORT).show();
+                            Notice.show(AppView.this, getResources().getText(R.string.scut_not_paired), Toast.LENGTH_SHORT);
                             finish();
                         }
                     });
@@ -248,11 +239,6 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
                 try {
                     updateUiWithAppList(NvHTTP.getAppListByReader(new StringReader(details.rawAppList)));
                     updateUiWithServerinfo(details);
-
-                    if (blockingLoadSpinner != null) {
-                        blockingLoadSpinner.dismiss();
-                        blockingLoadSpinner = null;
-                    }
                 } catch (XmlPullParserException | IOException e) {
                     e.printStackTrace();
                 }
@@ -314,6 +300,28 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
         setTitle(computerName);
         label.setText(computerName);
 
+        useRow = getResources().getBoolean(R.bool.cover_row);
+        artFiles = new DiskAssetLoader(this);
+        recentApps = new RecentApps(this);
+
+        title = findViewById(R.id.library_title);
+        playHint = findViewById(R.id.hint_play);
+        playKey = findViewById(R.id.key_play);
+        optionsKey = findViewById(R.id.key_options);
+        rowPage = findViewById(R.id.library_row_page);
+        message = findViewById(R.id.library_message);
+        row = findViewById(R.id.library_row);
+        grid = findViewById(R.id.library_grid);
+        backdrop = findViewById(R.id.library_backdrop);
+        updateHints(false);
+
+        findViewById(R.id.library_settings).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(AppView.this, StreamSettings.class));
+            }
+        });
+
         // Bind to the computer manager service
         bindService(new Intent(this, ComputerManagerService.class), serviceConnection,
                 Service.BIND_AUTO_CREATE);
@@ -347,14 +355,234 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
                 e.printStackTrace();
             }
             LimeLog.info("Loading applist from the network");
-            // We'll need to load from the network
-            loadAppsBlocking();
+            // The network will bring it, and the loading message shows until then
+            lastRawApplist = null;
         }
     }
 
-    private void loadAppsBlocking() {
-        blockingLoadSpinner = SpinnerDialog.displayDialog(this, getResources().getString(R.string.applist_refresh_title),
-                getResources().getString(R.string.applist_refresh_msg), true);
+    // The adapter is ready: put it on screen
+    private void showLibrary() {
+        row.setSource(new CoverRow.Source() {
+            @Override
+            public int getCount() {
+                return rowApps.size();
+            }
+
+            @Override
+            public void bind(CoverView cover, int position) {
+                appGridAdapter.bind(cover, rowApps.get(position));
+            }
+        }, new CoverRow.Listener() {
+            @Override
+            public void onSelected(int position) {
+                showSelected();
+            }
+
+            @Override
+            public void onClicked(int position) {
+                open(rowApps.get(position));
+            }
+
+            @Override
+            public void onOptions(int position) {
+                showOptions(rowApps.get(position));
+            }
+
+            @Override
+            public void onLeave() {
+                setGridOpen(true);
+            }
+        });
+
+        updateGridColumns();
+        grid.setAdapter(appGridAdapter);
+        grid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+            @Override
+            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+                open(appGridAdapter.getItem(position));
+            }
+        });
+        grid.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
+            @Override
+            public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
+                showOptions(appGridAdapter.getItem(position));
+                return true;
+            }
+        });
+        grid.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                grid.mark();
+                if (gridOpen) {
+                    showSelected();
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+                grid.mark();
+            }
+        });
+        UiHelper.applyStatusBarPadding(grid);
+
+        appGridAdapter.registerDataSetObserver(new DataSetObserver() {
+            @Override
+            public void onChanged() {
+                updateLibrary();
+            }
+        });
+        updateLibrary();
+    }
+
+    private void updateGridColumns() {
+        int width = AppGridAdapter.getCoverWidthDp(PreferenceConfiguration.readPreferences(this));
+        if (useRow) {
+            // The row already shows them large, the grid is there to find one quickly
+            width = width * 85 / 100;
+        }
+        grid.setColumnWidth((int) (width * getResources().getDisplayMetrics().density));
+    }
+
+    private AppObject getSelectedApp() {
+        if (useRow && !gridOpen) {
+            int position = row.getSelected();
+            return position < rowApps.size() ? rowApps.get(position) : null;
+        }
+        return (AppObject) grid.getSelectedItem();
+    }
+
+    // The apps changed, or which one is running
+    private void updateLibrary() {
+        AppObject selected = getSelectedApp();
+
+        // What is running comes first, then what was played last, then the rest by name
+        rowApps.clear();
+        ArrayList<AppObject> rest = new ArrayList<>();
+        for (int i = 0; i < appGridAdapter.getCount(); i++) {
+            AppObject app = appGridAdapter.getItem(i);
+            (app.isRunning ? rowApps : rest).add(app);
+        }
+        for (int id : recentApps.get(uuidString)) {
+            for (AppObject app : rest) {
+                if (app.app.getAppId() == id) {
+                    rowApps.add(app);
+                    rest.remove(app);
+                    break;
+                }
+            }
+        }
+        rowApps.addAll(rest);
+
+        boolean empty = rowApps.isEmpty();
+        boolean loading = empty && lastRawApplist == null;
+        message.setVisibility(empty ? View.VISIBLE : View.GONE);
+        ((TextView) findViewById(R.id.library_message_title)).setText(loading ? R.string.library_loading : R.string.library_empty);
+        findViewById(R.id.library_message_progress).setVisibility(loading ? View.VISIBLE : View.GONE);
+        TextView messageText = findViewById(R.id.library_message_text);
+        messageText.setVisibility(loading ? View.GONE : View.VISIBLE);
+        messageText.setText(getString(R.string.library_empty_text, getIntent().getStringExtra(NAME_EXTRA)));
+
+        boolean wasShown = rowPage.getVisibility() == View.VISIBLE || grid.getVisibility() == View.VISIBLE;
+        rowPage.setVisibility(!empty && useRow && !gridOpen ? View.VISIBLE : View.GONE);
+        grid.setVisibility(!empty && (!useRow || gridOpen) ? View.VISIBLE : View.GONE);
+
+        // The row stays on the game that was in front, or on the first place if nobody left it
+        row.refresh(row.getSelected() == 0 ? 0 : rowApps.indexOf(selected));
+        if (!empty && !wasShown) {
+            (useRow ? row : grid).requestFocus();
+        }
+        showSelected();
+    }
+
+    // Name and light of the game in front
+    private void showSelected() {
+        AppObject app = getSelectedApp();
+        if (app != null && useRow) {
+            title.setText(app.app.getAppName());
+            playHint.setText(app.isRunning ? R.string.library_resume : R.string.library_play);
+            backdrop.show(artFiles.getFile(uuidString, app.app.getAppId()));
+        }
+    }
+
+    // On a TV the whole library opens in place of the row, on the same game
+    private void setGridOpen(boolean open) {
+        AppObject app = getSelectedApp();
+        gridOpen = open;
+        rowPage.setVisibility(open ? View.GONE : View.VISIBLE);
+        grid.setVisibility(open ? View.VISIBLE : View.GONE);
+        if (open) {
+            for (int i = 0; i < appGridAdapter.getCount(); i++) {
+                if (appGridAdapter.getItem(i) == app) {
+                    grid.setSelection(i);
+                }
+            }
+            grid.requestFocus();
+        }
+        else {
+            row.refresh(rowApps.indexOf(app));
+            row.requestFocus();
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (closeGridCallback != null) {
+                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(closeGridCallback);
+                closeGridCallback = null;
+            }
+            if (open) {
+                closeGridCallback = new OnBackInvokedCallback() {
+                    @Override
+                    public void onBackInvoked() {
+                        setGridOpen(false);
+                    }
+                };
+                getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                        OnBackInvokedDispatcher.PRIORITY_DEFAULT, closeGridCallback);
+            }
+        }
+    }
+
+    @Override
+    // NOTE: This will NOT be called on Android 13+ with android:enableOnBackInvokedCallback="true"
+    public void onBackPressed() {
+        if (gridOpen) {
+            setGridOpen(false);
+        }
+        else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        int keyCode = event.getKeyCode();
+        if (down) {
+            updateHints(KeyEvent.isGamepadButton(keyCode) ||
+                    (event.getSource() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+                    (event.getSource() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK);
+        }
+
+        if ((keyCode == KeyEvent.KEYCODE_BUTTON_Y || keyCode == KeyEvent.KEYCODE_MENU) &&
+                (row.isFocused() || grid.isFocused()) && getSelectedApp() != null) {
+            if (!down) {
+                showOptions(getSelectedApp());
+            }
+            return true;
+        }
+
+        // Up from the first line goes back to the row
+        if (gridOpen && down && keyCode == KeyEvent.KEYCODE_DPAD_UP && event.getRepeatCount() == 0 &&
+                grid.isFocused() && grid.getSelectedItemPosition() < grid.getNumColumns()) {
+            setGridOpen(false);
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    // Name the buttons of whatever is in the user's hands
+    private void updateHints(boolean gamepad) {
+        playKey.setText(gamepad ? "A" : "OK");
+        optionsKey.setText(gamepad ? "Y" : getString(R.string.library_hold, "OK"));
     }
 
     @Override
@@ -363,6 +591,7 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
 
         SpinnerDialog.closeDialogs(this);
         Dialog.closeDialogs();
+        backdrop.release();
 
         if (managerBinder != null) {
             unbindService(serviceConnection);
@@ -388,124 +617,123 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
         stopComputerUpdates();
     }
 
-    @Override
-    public void onCreateContextMenu(ContextMenu menu, View v, ContextMenuInfo menuInfo) {
-        super.onCreateContextMenu(menu, v, menuInfo);
+    private void start(AppObject app) {
+        recentApps.add(uuidString, app.app.getAppId());
+        ServerHelper.doStart(this, app.app, computer, managerBinder);
+    }
 
-        AdapterContextMenuInfo info = (AdapterContextMenuInfo) menuInfo;
-        AppObject selectedApp = (AppObject) appGridAdapter.getItem(info.position);
-
-        menu.setHeaderTitle(selectedApp.app.getAppName());
-
-        if (lastRunningAppId != 0) {
-            if (lastRunningAppId == selectedApp.app.getAppId()) {
-                menu.add(Menu.NONE, START_OR_RESUME_ID, 1, getResources().getString(R.string.applist_menu_resume));
-                menu.add(Menu.NONE, QUIT_ID, 2, getResources().getString(R.string.applist_menu_quit));
-            }
-            else {
-                menu.add(Menu.NONE, START_WITH_QUIT, 1, getResources().getString(R.string.applist_menu_quit_and_start));
-            }
+    private void open(AppObject app) {
+        if (lastRunningAppId != 0 && lastRunningAppId != app.app.getAppId()) {
+            quitAndStart(app);
         }
-
-        // Only show the hide checkbox if this is not the currently running app or it's already hidden
-        if (lastRunningAppId != selectedApp.app.getAppId() || selectedApp.isHidden) {
-            MenuItem hideAppItem = menu.add(Menu.NONE, HIDE_APP_ID, 3, getResources().getString(R.string.applist_menu_hide_app));
-            hideAppItem.setCheckable(true);
-            hideAppItem.setChecked(selectedApp.isHidden);
-        }
-
-        menu.add(Menu.NONE, VIEW_DETAILS_ID, 4, getResources().getString(R.string.applist_menu_details));
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // Only add an option to create shortcut if box art is loaded
-            // and when we're in grid-mode (not list-mode).
-            ImageView appImageView = info.targetView.findViewById(R.id.grid_image);
-            if (appImageView != null) {
-                // We have a grid ImageView, so we must be in grid-mode
-                BitmapDrawable drawable = (BitmapDrawable)appImageView.getDrawable();
-                if (drawable != null && drawable.getBitmap() != null) {
-                    // We have a bitmap loaded too
-                    menu.add(Menu.NONE, CREATE_SHORTCUT_ID, 5, getResources().getString(R.string.applist_menu_scut));
-                }
-            }
+        else {
+            // Resume is the same as start for us
+            start(app);
         }
     }
 
-    @Override
-    public void onContextMenuClosed(Menu menu) {
+    private void quitAndStart(final AppObject app) {
+        UiHelper.displayQuitConfirmationDialog(this, new Runnable() {
+            @Override
+            public void run() {
+                start(app);
+            }
+        }, null);
     }
 
-    @Override
-    public boolean onContextItemSelected(MenuItem item) {
-        AdapterContextMenuInfo info = (AdapterContextMenuInfo) item.getMenuInfo();
-        final AppObject app = (AppObject) appGridAdapter.getItem(info.position);
-        switch (item.getItemId()) {
-            case START_WITH_QUIT:
-                // Display a confirmation dialog first
-                UiHelper.displayQuitConfirmationDialog(this, new Runnable() {
-                    @Override
-                    public void run() {
-                        ServerHelper.doStart(AppView.this, app.app, computer, managerBinder);
-                    }
-                }, null);
-                return true;
+    private void showOptions(final AppObject app) {
+        Sheet sheet = new Sheet(this).title(app.app.getAppName());
 
-            case START_OR_RESUME_ID:
-                // Resume is the same as start for us
-                ServerHelper.doStart(AppView.this, app.app, computer, managerBinder);
-                return true;
-
-            case QUIT_ID:
-                // Display a confirmation dialog first
-                UiHelper.displayQuitConfirmationDialog(this, new Runnable() {
-                    @Override
-                    public void run() {
-                        suspendGridUpdates = true;
-                        ServerHelper.doQuit(AppView.this, computer,
-                                app.app, managerBinder, new Runnable() {
-                            @Override
-                            public void run() {
-                                // Trigger a poll immediately
-                                suspendGridUpdates = false;
-                                if (poller != null) {
-                                    poller.pollNow();
-                                }
-                            }
-                        });
-                    }
-                }, null);
-                return true;
-
-            case VIEW_DETAILS_ID:
-                Dialog.displayDialog(AppView.this, getResources().getString(R.string.title_details), app.app.toString(), false);
-                return true;
-
-            case HIDE_APP_ID:
-                if (item.isChecked()) {
-                    // Transitioning hidden to shown
-                    hiddenAppIds.remove(app.app.getAppId());
+        if (lastRunningAppId == app.app.getAppId()) {
+            sheet.action(getString(R.string.applist_menu_resume), new Runnable() {
+                @Override
+                public void run() {
+                    start(app);
                 }
-                else {
-                    // Transitioning shown to hidden
-                    hiddenAppIds.add(app.app.getAppId());
+            });
+            sheet.action(getString(R.string.applist_menu_quit), new Runnable() {
+                @Override
+                public void run() {
+                    confirmQuit(app);
                 }
-                updateHiddenApps(false);
-                return true;
+            });
+        }
+        else if (lastRunningAppId != 0) {
+            sheet.action(getString(R.string.applist_menu_quit_and_start), new Runnable() {
+                @Override
+                public void run() {
+                    quitAndStart(app);
+                }
+            });
+        }
+        else {
+            sheet.action(getString(R.string.library_play), new Runnable() {
+                @Override
+                public void run() {
+                    start(app);
+                }
+            });
+        }
 
-            case CREATE_SHORTCUT_ID:
-                ImageView appImageView = info.targetView.findViewById(R.id.grid_image);
-                Bitmap appBits = ((BitmapDrawable)appImageView.getDrawable()).getBitmap();
-                shortcutHelper.createPinnedGameShortcut(computer, app.app, appBits, new Runnable() {
+        // Only offer to hide if this is not the currently running app or it's already hidden
+        if (lastRunningAppId != app.app.getAppId() || app.isHidden) {
+            sheet.action(getString(app.isHidden ? R.string.library_show_app : R.string.applist_menu_hide_app), new Runnable() {
+                @Override
+                public void run() {
+                    if (app.isHidden) {
+                        hiddenAppIds.remove(app.app.getAppId());
+                    }
+                    else {
+                        hiddenAppIds.add(app.app.getAppId());
+                    }
+                    updateHiddenApps(false);
+                }
+            });
+        }
+
+        sheet.action(getString(R.string.applist_menu_details), new Runnable() {
+            @Override
+            public void run() {
+                Dialog.displayDialog(AppView.this, getString(R.string.title_details), app.app.toString(), false);
+            }
+        });
+
+        // Only offer a shortcut if its picture is loaded
+        final Bitmap art = appGridAdapter.getLoadedArt(app);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && art != null) {
+            sheet.action(getString(R.string.applist_menu_scut), new Runnable() {
+                @Override
+                public void run() {
+                    shortcutHelper.createPinnedGameShortcut(computer, app.app, art, new Runnable() {
+                        @Override
+                        public void run() {
+                            Notice.show(AppView.this, getString(R.string.unable_to_pin_shortcut), Toast.LENGTH_LONG);
+                        }
+                    });
+                }
+            });
+        }
+        sheet.show();
+    }
+
+    private void confirmQuit(final AppObject app) {
+        UiHelper.displayQuitConfirmationDialog(this, new Runnable() {
+            @Override
+            public void run() {
+                suspendGridUpdates = true;
+                ServerHelper.doQuit(AppView.this, computer,
+                        app.app, managerBinder, new Runnable() {
                     @Override
                     public void run() {
-                        Toast.makeText(AppView.this, getResources().getString(R.string.unable_to_pin_shortcut), Toast.LENGTH_LONG).show();
+                        // Trigger a poll immediately
+                        suspendGridUpdates = false;
+                        if (poller != null) {
+                            poller.pollNow();
+                        }
                     }
                 });
-                return true;
-
-            default:
-                return super.onContextItemSelected(item);
-        }
+            }
+        }, null);
     }
 
     private void updateUiWithServerinfo(final ComputerDetails details) {
@@ -613,39 +841,12 @@ public class AppView extends Activity implements AdapterFragmentCallbacks {
                     i++;
                 }
 
-                if (updated) {
+                // An empty list has nothing to update, but it ends the loading message
+                if (updated || appGridAdapter.getCount() == 0) {
                     appGridAdapter.notifyDataSetChanged();
                 }
             }
         });
-    }
-
-    @Override
-    public int getAdapterFragmentLayoutId() {
-        return PreferenceConfiguration.readPreferences(AppView.this).smallIconMode ?
-                    R.layout.app_grid_view_small : R.layout.app_grid_view;
-    }
-
-    @Override
-    public void receiveAbsListView(AbsListView listView) {
-        listView.setAdapter(appGridAdapter);
-        listView.setOnItemClickListener(new OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> arg0, View arg1, int pos,
-                                    long id) {
-                AppObject app = (AppObject) appGridAdapter.getItem(pos);
-
-                // Only open the context menu if something is running, otherwise start it
-                if (lastRunningAppId != 0) {
-                    openContextMenu(arg1);
-                } else {
-                    ServerHelper.doStart(AppView.this, app.app, computer, managerBinder);
-                }
-            }
-        });
-        UiHelper.applyStatusBarPadding(listView);
-        registerForContextMenu(listView);
-        listView.requestFocus();
     }
 
     public static class AppObject {

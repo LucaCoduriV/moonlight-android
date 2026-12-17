@@ -3,27 +3,32 @@ package com.limelight.utils;
 import java.util.ArrayList;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.DialogInterface;
-import android.widget.Button;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 
 import com.limelight.R;
+import com.limelight.ui.Sheet;
 
 public class Dialog implements Runnable {
+    private final Activity activity;
     private final String title;
     private final String message;
-    private final Activity activity;
+    private final String pin;
     private final Runnable runOnDismiss;
 
-    private AlertDialog alert;
+    private android.app.Dialog alert;
 
     private static final ArrayList<Dialog> rundownDialogs = new ArrayList<>();
 
-    private Dialog(Activity activity, String title, String message, Runnable runOnDismiss)
+    private Dialog(Activity activity, String title, String message, String pin, Runnable runOnDismiss)
     {
         this.activity = activity;
         this.title = title;
         this.message = message;
+        this.pin = pin;
         this.runOnDismiss = runOnDismiss;
     }
 
@@ -42,19 +47,35 @@ public class Dialog implements Runnable {
 
     public static void displayDialog(final Activity activity, String title, String message, final boolean endAfterDismiss)
     {
-        activity.runOnUiThread(new Dialog(activity, title, message, new Runnable() {
+        displayDialog(activity, title, message, new Runnable() {
             @Override
             public void run() {
                 if (endAfterDismiss) {
                     activity.finish();
                 }
             }
-        }));
+        });
     }
 
     public static void displayDialog(Activity activity, String title, String message, Runnable runOnDismiss)
     {
-        activity.runOnUiThread(new Dialog(activity, title, message, runOnDismiss));
+        activity.runOnUiThread(new Dialog(activity, title, message, null, runOnDismiss));
+    }
+
+    /** The PIN to enter on the PC, over the whole screen until closeDialogs() or until the user closes it. */
+    public static void displayPairing(Activity activity, String computerName, String pin)
+    {
+        activity.runOnUiThread(new Dialog(activity, computerName, null, pin, null));
+    }
+
+    private void acknowledge() {
+        synchronized (rundownDialogs) {
+            rundownDialogs.remove(this);
+        }
+
+        if (runOnDismiss != null) {
+            runOnDismiss.run();
+        }
     }
 
     @Override
@@ -63,44 +84,14 @@ public class Dialog implements Runnable {
         if (activity.isFinishing())
             return;
 
-        alert = new AlertDialog.Builder(activity).create();
-
-        alert.setTitle(title);
-        alert.setMessage(message);
-        alert.setCancelable(false);
+        alert = pin != null ? createPairing() : createMessage();
         alert.setCanceledOnTouchOutside(false);
- 
-        alert.setButton(AlertDialog.BUTTON_POSITIVE, activity.getResources().getText(android.R.string.ok), new DialogInterface.OnClickListener() {
-              public void onClick(DialogInterface dialog, int which) {
-                  synchronized (rundownDialogs) {
-                      rundownDialogs.remove(Dialog.this);
-                      alert.dismiss();
-                  }
 
-                  runOnDismiss.run();
-              }
-        });
-        alert.setButton(AlertDialog.BUTTON_NEUTRAL, activity.getResources().getText(R.string.help), new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface dialog, int which) {
-                synchronized (rundownDialogs) {
-                    rundownDialogs.remove(Dialog.this);
-                    alert.dismiss();
-                }
-
-                runOnDismiss.run();
-
-                HelpLauncher.launchTroubleshooting(activity);
-            }
-        });
-        alert.setOnShowListener(new DialogInterface.OnShowListener(){
-
+        // Back means the same as OK
+        alert.setOnCancelListener(new DialogInterface.OnCancelListener() {
             @Override
-            public void onShow(DialogInterface dialog) {
-                // Set focus to the OK button by default
-                Button button = alert.getButton(AlertDialog.BUTTON_POSITIVE);
-                button.setFocusable(true);
-                button.setFocusableInTouchMode(true);
-                button.requestFocus();
+            public void onCancel(DialogInterface dialog) {
+                acknowledge();
             }
         });
 
@@ -110,4 +101,43 @@ public class Dialog implements Runnable {
         }
     }
 
+    private android.app.Dialog createMessage() {
+        return new Sheet(activity)
+                .title(title)
+                .message(message)
+                .action(activity.getText(android.R.string.ok), new Runnable() {
+                    @Override
+                    public void run() {
+                        acknowledge();
+                    }
+                })
+                .action(activity.getText(R.string.help), new Runnable() {
+                    @Override
+                    public void run() {
+                        acknowledge();
+                        HelpLauncher.launchTroubleshooting(activity);
+                    }
+                });
+    }
+
+    private android.app.Dialog createPairing() {
+        final android.app.Dialog scene = new android.app.Dialog(activity, R.style.SceneTheme);
+        scene.setContentView(R.layout.scene_pairing);
+        ((TextView) scene.findViewById(R.id.pairing_title)).setText(activity.getString(R.string.pair_with, title));
+
+        ViewGroup digits = scene.findViewById(R.id.pairing_pin);
+        for (char c : pin.toCharArray()) {
+            TextView digit = (TextView) LayoutInflater.from(activity).inflate(R.layout.pin_digit, digits, false);
+            digit.setText(String.valueOf(c));
+            digits.addView(digit);
+        }
+
+        scene.findViewById(R.id.pairing_close).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                scene.cancel();
+            }
+        });
+        return scene;
+    }
 }

@@ -1,5 +1,14 @@
 <resources>
     <style name="AppBaseTheme" parent="android:Theme.Material">
+        <item name="android:windowBackground">@drawable/night</item>
+        <item name="android:colorPrimary">@color/night</item>
+        <item name="android:colorPrimaryDark">@color/night</item>
+        <item name="android:colorAccent">@color/text</item>
+        <item name="android:preferenceStyle">@style/Pref</item>
+        <item name="android:checkBoxPreferenceStyle">@style/Pref.Switch</item>
+        <item name="android:dialogPreferenceStyle">@style/Pref.Value</item>
+        <item name="android:preferenceCategoryStyle">@style/Pref.Category</item>
+        <item name="android:alertDialogTheme">@style/AlertTheme</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <!-- Avoid some systems like MIUI which break the visibility of games title -->

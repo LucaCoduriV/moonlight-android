@@ -18,6 +18,7 @@ import com.limelight.R;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.jni.MoonBridge;
+import com.limelight.ui.Notice;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.SpinnerDialog;
@@ -197,7 +198,7 @@ public class AddComputerManually extends Activity {
             AddComputerManually.this.runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                Toast.makeText(AddComputerManually.this, getResources().getString(R.string.addpc_success), Toast.LENGTH_LONG).show();
+                Notice.show(AddComputerManually.this, getResources().getString(R.string.addpc_success), Toast.LENGTH_LONG);
 
                 if (!isFinishing()) {
                     // Close the activity
@@ -313,10 +314,12 @@ public class AddComputerManually extends Activity {
         String hostAddress = hostText.getText().toString().trim();
 
         if (hostAddress.length() == 0) {
-            Toast.makeText(AddComputerManually.this, getResources().getString(R.string.addpc_enter_ip), Toast.LENGTH_LONG).show();
+            findViewById(R.id.addpc_error).setVisibility(View.VISIBLE);
+            hostText.requestFocus();
             return true;
         }
 
+        findViewById(R.id.addpc_error).setVisibility(View.INVISIBLE);
         computersToAdd.add(hostAddress);
         return false;
     }

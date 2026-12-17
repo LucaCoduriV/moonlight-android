@@ -119,7 +119,7 @@
     <string name="addpc_enter_ip">Vous devez entrer une adresse IP</string>
     <string name="addpc_wrong_sitelocal">Cette adresse ne semble pas correcte. Vous devez utiliser l\'adresse IP publique de votre routeur pour le streaming depuis Internet.</string>
     <!-- Preferences -->
-    <string name="category_basic_settings">Paramètres de base</string>
+    <string name="category_basic_settings">Vidéo</string>
     <string name="title_resolution_list">Résolution vidéo</string>
     <string name="summary_resolution_list">Augmentez pour une meilleure clarté de l\'image. Réduisez pour de meilleures performances sur les appareils bas de gamme et les réseaux lents.</string>
     <string name="title_fps_list">Fréquence d\'images vidéo</string>
@@ -130,10 +130,10 @@
     <string name="title_checkbox_disable_warnings">Désactiver les messages d\'avertissement</string>
     <string name="title_checkbox_enable_pip">Activer le mode observateur</string>
     <string name="summary_checkbox_enable_pip">Permet de visualiser le stream (sans le contrôler) tout en utilisant une autre appli</string>
-    <string name="category_audio_settings">Paramètres audio</string>
+    <string name="category_audio_settings">Audio</string>
     <string name="title_audio_config_list">Configuration son surround</string>
     <string name="summary_audio_config_list">Activer le son surround 5.1 ou 7.1 pour les systèmes home cinéma</string>
-    <string name="category_input_settings">Paramètres d\'entrée</string>
+    <string name="category_input_settings">Souris et tactile</string>
     <string name="title_checkbox_touchscreen_trackpad">Utiliser l\'écran tactile comme trackpad</string>
     <string name="summary_checkbox_touchscreen_trackpad">Si activé, l\'écran tactile agit comme un trackpad. Si désactivé, l\'écran tactile contrôle directement le curseur de la souris.</string>
     <string name="title_checkbox_multi_controller">Détécter automatiquement la présence de manette</string>
@@ -152,7 +152,7 @@
     <string name="summary_checkbox_mouse_nav_buttons">L\' activation de cette option peut casser le clic droit sur certains appareils bogués</string>
     <string name="title_checkbox_flip_face_buttons">Inverser les boutons en façade</string>
     <string name="summary_checkbox_flip_face_buttons">Commute les boutons de face A/B et X/Y pour les manettes et les commandes à l\'écran</string>
-    <string name="category_on_screen_controls_settings">Paramètres des commandes à l\'écran</string>
+    <string name="category_on_screen_controls_settings">Commandes à l’écran</string>
     <string name="title_checkbox_show_onscreen_controls">Afficher les commandes à l\'écran</string>
     <string name="summary_checkbox_show_onscreen_controls">Affiche une manette virtuelle sur l\'écran tacile</string>
     <string name="title_checkbox_vibrate_osc">Activer les vibrations</string>
@@ -168,17 +168,17 @@
     <string name="summary_osc_opacity">Permet de rendre les contrôles à l\'écran plus ou moins transparents</string>
     <string name="dialog_title_osc_opacity">Modifier l\'opacité</string>
     <string name="suffix_osc_opacity">%</string>
-    <string name="category_ui_settings">Paramètres de l\'interface utilisateur</string>
+    <string name="category_ui_settings">Interface</string>
     <string name="title_language_list">Langue</string>
     <string name="summary_language_list">Langue à utiliser pour Moonlight</string>
     <string name="title_checkbox_small_icon_mode">Utiliser des petites icônes</string>
     <string name="summary_checkbox_small_icon_mode">Des icônes plus petites permettent d\'afficher plus d\'applications en même temps</string>
-    <string name="category_host_settings">Paramètres de l\'hôte</string>
+    <string name="category_host_settings">PC hôte</string>
     <string name="title_checkbox_enable_sops">Optimiser les paramètres du jeu</string>
     <string name="summary_checkbox_enable_sops">Autoriser GFE à modifier les paramètres du jeu pour un streaming optimal</string>
     <string name="title_checkbox_host_audio">Diffuser l\'audio sur le PC</string>
     <string name="summary_checkbox_host_audio">Diffuser l\'audio sur l\'ordinateur et sur cet appareil</string>
-    <string name="category_advanced_settings">Paramètres avancés</string>
+    <string name="category_advanced_settings">Avancé</string>
     <string name="title_unlock_fps">Débloquer toutes les fréquences d\'images possibles</string>
     <string name="summary_unlock_fps">Le streaming à 90 ou 120 FPS peut réduire la latence sur les appareils haut de gamme, mais peut entraîner un décalage ou une instabilité sur les appareils qui ne le supporte pas</string>
     <string name="summary_checkbox_disable_warnings">Désactive les messages d\'avertissement sur la connexion pendant le stream</string>
@@ -262,7 +262,7 @@
     <string name="summary_full_range">Cela causera une perte de détails dans les zones claires et sombres si votre appareil n\'affiche pas correctement la vidéo avec une gamme de couleurs complète.</string>
     <string name="pcview_menu_eol">NVIDIA GameStream : fin de service</string>
     <string name="pair_pairing_help">Si votre PC hôte utilise Sunshine, accédez à l\'interface web de Sunshine pour saisir le code PIN.</string>
-    <string name="category_gamepad_settings">Paramètres manette</string>
+    <string name="category_gamepad_settings">Manette</string>
     <string name="perf_overlay_hostprocessinglatency">Latence de traitement de l\'hôte min/max/moyenne : %1$.1f/%2$.1f/%3$.1f ms</string>
     <string name="fps_suffix_fps">FPS</string>
     <string name="title_native_fps_dialog">Avertissement sur le FPS natif</string>
@@ -284,4 +284,31 @@
     <string name="title_seekbar_vibrate_fallback_strength">Ajuster l\'intensité de la vibration émulée</string>
     <string name="summary_seekbar_vibrate_fallback_strength">Amplifie ou réduit l\'intensité de la vibration sur votre appareil</string>
     <string name="suffix_seekbar_vibrate_fallback_strength">%</string>
+    <!-- Moonlit screens -->
+    <string name="pcs_title">Choisir un PC</string>
+    <string name="pcs_add">Ajouter un PC</string>
+    <string name="pcs_settings">Réglages</string>
+    <string name="pcs_needs_pairing">À appairer</string>
+    <string name="pcs_in_game">En ligne, jeu en cours</string>
+    <string name="close">Fermer</string>
+    <string name="try_again">Réessayer</string>
+    <string name="library_running">En cours</string>
+    <string name="library_play">Jouer</string>
+    <string name="library_resume">Reprendre</string>
+    <string name="library_options">Options</string>
+    <string name="library_all">Tous les jeux</string>
+    <string name="library_hold">Maintenir %1$s</string>
+    <string name="library_loading">Chargement des jeux</string>
+    <string name="library_empty">Aucun jeu pour l’instant</string>
+    <string name="library_empty_text">Ajoutez des jeux dans Sunshine sur %1$s, ils apparaîtront ici.</string>
+    <string name="library_show_app">Afficher l’application</string>
+    <string name="pair_with">Appairer %1$s</string>
+    <string name="pair_instructions">Sur le PC, ouvrez la page web de Sunshine, allez dans PIN et entrez ce code.</string>
+    <string name="pair_waiting">En attente du PC…</string>
+    <string name="addpc_where">Entrez l’adresse IP ou le nom du PC. Sunshine ou GeForce Experience doit y être lancé.</string>
+    <string name="addpc_add">Ajouter</string>
+    <string name="quit_title">Quitter le jeu en cours ?</string>
+    <string name="quit_yes">Quitter</string>
+    <string name="delete_pc_title">Supprimer %1$s ?</string>
+    <string name="delete_yes">Supprimer</string>
 </resources>

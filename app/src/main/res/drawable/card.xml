@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android" android:exitFadeDuration="120">
+    <item android:state_focused="true"><shape><corners android:radius="18dp"/><solid android:color="#FFFFFF"/></shape></item>
+    <item android:state_pressed="true"><shape><corners android:radius="18dp"/><solid android:color="#FFFFFF"/></shape></item>
+    <item><shape><corners android:radius="18dp"/><solid android:color="@color/surface"/></shape></item>
+</selector>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="title_gap">40dp</dimen>
+    <dimen name="pc_name_size">26sp</dimen>
+
+    <!-- There is room for the words next to the icons -->
+    <style name="PillLabel" parent="Text.Medium">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:textColor">@color/on_pill</item>
+        <item name="android:singleLine">true</item>
+    </style>
+</resources>

@@ -1,21 +1,21 @@
 package com.limelight.grid;
 
 import android.content.Context;
-import android.graphics.BitmapFactory;
+import android.graphics.Bitmap;
 import android.view.View;
-import android.widget.ImageView;
-import android.widget.ProgressBar;
-import android.widget.TextView;
+import android.view.ViewGroup;
+import android.widget.AbsListView;
+import android.widget.BaseAdapter;
 
 import com.limelight.AppView;
 import com.limelight.LimeLog;
-import com.limelight.R;
 import com.limelight.grid.assets.CachedAppAssetLoader;
 import com.limelight.grid.assets.DiskAssetLoader;
 import com.limelight.grid.assets.MemoryAssetLoader;
 import com.limelight.grid.assets.NetworkAssetLoader;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.preferences.PreferenceConfiguration;
+import com.limelight.ui.CoverView;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,23 +24,23 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-@SuppressWarnings("unchecked")
-public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
-    private static final int ART_WIDTH_PX = 300;
+public class AppGridAdapter extends BaseAdapter {
+    private static final int ART_WIDTH_PX = 420;
     private static final int SMALL_WIDTH_DP = 100;
     private static final int LARGE_WIDTH_DP = 150;
 
+    private final Context context;
     private final ComputerDetails computer;
     private final String uniqueId;
     private final boolean showHiddenApps;
 
     private CachedAppAssetLoader loader;
     private Set<Integer> hiddenAppIds = new HashSet<>();
+    private final ArrayList<AppView.AppObject> itemList = new ArrayList<>();
     private ArrayList<AppView.AppObject> allApps = new ArrayList<>();
 
     public AppGridAdapter(Context context, PreferenceConfiguration prefs, ComputerDetails computer, String uniqueId, boolean showHiddenApps) {
-        super(context, getLayoutIdForPreferences(prefs));
-
+        this.context = context;
         this.computer = computer;
         this.uniqueId = uniqueId;
         this.showHiddenApps = showHiddenApps;
@@ -73,25 +73,9 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
         notifyDataSetChanged();
     }
 
-    private static int getLayoutIdForPreferences(PreferenceConfiguration prefs) {
-        if (prefs.smallIconMode) {
-            return R.layout.app_grid_item_small;
-        }
-        else {
-            return R.layout.app_grid_item;
-        }
-    }
-
     public void updateLayoutWithPreferences(Context context, PreferenceConfiguration prefs) {
         int dpi = context.getResources().getDisplayMetrics().densityDpi;
-        int dp;
-
-        if (prefs.smallIconMode) {
-            dp = SMALL_WIDTH_DP;
-        }
-        else {
-            dp = LARGE_WIDTH_DP;
-        }
+        int dp = getCoverWidthDp(prefs);
 
         double scalingDivisor = ART_WIDTH_PX / (dp * (dpi / 160.0));
         if (scalingDivisor < 1.0) {
@@ -108,11 +92,12 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
         this.loader = new CachedAppAssetLoader(computer, scalingDivisor,
                 new NetworkAssetLoader(context, uniqueId),
                 new MemoryAssetLoader(),
-                new DiskAssetLoader(context),
-                BitmapFactory.decodeResource(context.getResources(), R.drawable.no_app_image));
+                new DiskAssetLoader(context));
+    }
 
-        // This will trigger the view to reload with the new layout
-        setLayoutId(getLayoutIdForPreferences(prefs));
+    /** How wide a cover wants to be in the grid, in dp. */
+    public static int getCoverWidthDp(PreferenceConfiguration prefs) {
+        return prefs.smallIconMode ? SMALL_WIDTH_DP : LARGE_WIDTH_DP;
     }
 
     public void cancelQueuedOperations() {
@@ -154,31 +139,41 @@ public class AppGridAdapter extends GenericGridAdapter<AppView.AppObject> {
         allApps.remove(app);
     }
 
-    @Override
-    public void clear() {
-        super.clear();
-        allApps.clear();
+    /** Put this app on a cover, in the grid or in the row. */
+    public void bind(CoverView cover, AppView.AppObject obj) {
+        // Let the cached asset loader handle it
+        loader.populateImageView(obj.app, cover.image, cover.name);
+        cover.setState(obj.isRunning, obj.isHidden);
+        cover.setContentDescription(obj.app.getAppName());
+    }
+
+    public Bitmap getLoadedArt(AppView.AppObject obj) {
+        return loader.getLoadedArt(obj.app);
     }
 
     @Override
-    public void populateView(View parentView, ImageView imgView, ProgressBar prgView, TextView txtView, ImageView overlayView, AppView.AppObject obj) {
-        // Let the cached asset loader handle it
-        loader.populateImageView(obj.app, imgView, txtView);
+    public int getCount() {
+        return itemList.size();
+    }
 
-        if (obj.isRunning) {
-            // Show the play button overlay
-            overlayView.setImageResource(R.drawable.ic_play);
-            overlayView.setVisibility(View.VISIBLE);
-        }
-        else {
-            overlayView.setVisibility(View.GONE);
-        }
+    @Override
+    public AppView.AppObject getItem(int i) {
+        return itemList.get(i);
+    }
 
-        if (obj.isHidden) {
-            parentView.setAlpha(0.40f);
+    @Override
+    public long getItemId(int i) {
+        return i;
+    }
+
+    @Override
+    public View getView(int i, View convertView, ViewGroup parent) {
+        if (convertView == null) {
+            convertView = new CoverView(context);
+            convertView.setLayoutParams(new AbsListView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
-        else {
-            parentView.setAlpha(1.0f);
-        }
+        bind((CoverView) convertView, itemList.get(i));
+        return convertView;
     }
 }

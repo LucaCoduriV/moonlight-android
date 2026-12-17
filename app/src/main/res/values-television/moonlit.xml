@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="cover_row">true</bool>
+    <dimen name="screen_h">48dp</dimen>
+    <dimen name="screen_v">30dp</dimen>
+    <dimen name="title_size">46sp</dimen>
+    <dimen name="body_size">16sp</dimen>
+    <dimen name="small_size">14sp</dimen>
+    <dimen name="pin_size">70sp</dimen>
+    <dimen name="pin_width">85dp</dimen>
+    <dimen name="pin_height">110dp</dimen>
+</resources>

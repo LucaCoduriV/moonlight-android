@@ -1,31 +1,201 @@
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    tools:context=".AppView" >
+    android:layout_height="match_parent">
 
-    <FrameLayout
-        android:id="@+id/appFragmentContainer"
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:layout_alignParentLeft="true"
-        android:layout_alignParentStart="true"
-        android:layout_alignParentRight="true"
-        android:layout_alignParentEnd="true"
-        android:layout_alignParentBottom="true"
-        android:layout_below="@+id/appListText"/>
-    
-    <TextView
-        android:id="@+id/appListText"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_centerHorizontal="true"
-        android:layout_alignParentTop="true"
-        android:gravity="center"
-        android:paddingTop="5dp"
-        android:paddingBottom="5dp"
-        android:preferKeepClear="true"
-        android:textSize="28sp"/>
+    <com.limelight.ui.BackdropView
+        android:id="@+id/library_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 
-</RelativeLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:gravity="center_vertical"
+            android:paddingLeft="@dimen/screen_h"
+            android:paddingRight="@dimen/screen_h"
+            android:paddingTop="@dimen/screen_v">
+
+            <ImageView
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:src="@drawable/dot"
+                android:tint="@color/ok"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:id="@+id/appListText"
+                style="@style/Text.Medium"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textSize="17sp" />
+
+        <LinearLayout
+            android:id="@+id/library_settings"
+            style="@style/Pill"
+            android:layout_marginStart="10dp"
+            android:stateListAnimator="@animator/lift"
+            android:defaultFocusHighlightEnabled="false"
+            android:contentDescription="@string/pcs_settings"
+            android:tooltipText="@string/pcs_settings">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ui_settings"
+                android:duplicateParentState="true"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                style="@style/PillLabel"
+                android:text="@string/pcs_settings"
+                android:duplicateParentState="true"
+                android:importantForAccessibility="no" />
+        </LinearLayout>
+
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="false">
+
+            <LinearLayout
+                android:id="@+id/library_row_page"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipChildren="false"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/library_title"
+                    style="@style/Text.Title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="@dimen/screen_h"
+                    android:layout_marginRight="@dimen/screen_h"
+                    android:layout_marginTop="28dp"
+                    android:ellipsize="end"
+                    android:maxLines="1" />
+
+                <LinearLayout
+                    android:id="@+id/library_hints"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="@dimen/screen_h"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/key_play"
+                        style="@style/Key" />
+
+                    <TextView
+                        android:id="@+id/hint_play"
+                        style="@style/Text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp" />
+
+                    <TextView
+                        android:id="@+id/key_options"
+                        style="@style/Key"
+                        android:layout_marginStart="22dp" />
+
+                    <TextView
+                        style="@style/Text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/library_options" />
+
+                    <TextView
+                        style="@style/Key"
+                        android:layout_marginStart="22dp"
+                        android:text="↓" />
+
+                    <TextView
+                        style="@style/Text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/library_all" />
+                </LinearLayout>
+
+                <com.limelight.ui.CoverRow
+                    android:id="@+id/library_row"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:nextFocusUp="@id/library_settings"
+                    android:paddingBottom="34dp"
+                    android:paddingLeft="@dimen/screen_h"
+                    android:paddingRight="@dimen/screen_h" />
+            </LinearLayout>
+
+            <com.limelight.ui.CoverGrid
+                android:id="@+id/library_grid"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginTop="12dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:defaultFocusHighlightEnabled="false"
+                android:horizontalSpacing="16dp"
+                android:listSelector="@android:color/transparent"
+                android:numColumns="auto_fit"
+                android:paddingBottom="30dp"
+                android:paddingLeft="@dimen/screen_h"
+                android:paddingRight="@dimen/screen_h"
+                android:paddingTop="18dp"
+                android:scrollbars="none"
+                android:stretchMode="columnWidth"
+                android:verticalSpacing="20dp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/library_message"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="@dimen/screen_h"
+                android:layout_marginRight="@dimen/screen_h"
+                android:layout_marginTop="28dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/library_message_title"
+                    style="@style/Text.Title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/library_loading" />
+
+                <ProgressBar
+                    android:id="@+id/library_message_progress"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginTop="20dp"
+                    android:indeterminateTint="@color/text" />
+
+                <TextView
+                    android:id="@+id/library_message_text"
+                    style="@style/Text.Soft"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

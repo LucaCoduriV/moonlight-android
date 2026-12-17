@@ -4,15 +4,23 @@ import java.util.ArrayList;
 import java.util.Iterator;
 
 import android.app.Activity;
-import android.app.ProgressDialog;
 import android.content.DialogInterface;
 import android.content.DialogInterface.OnCancelListener;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.TextView;
+
+import com.limelight.Game;
+import com.limelight.R;
+import com.limelight.ShortcutTrampoline;
+import com.limelight.ui.Sheet;
 
 public class SpinnerDialog implements Runnable,OnCancelListener {
     private final String title;
     private final String message;
     private final Activity activity;
-    private ProgressDialog progress;
+    private android.app.Dialog progress;
+    private TextView messageView;
     private final boolean finish;
 
     private static final ArrayList<SpinnerDialog> rundownDialogs = new ArrayList<>();
@@ -60,9 +68,30 @@ public class SpinnerDialog implements Runnable,OnCancelListener {
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                progress.setMessage(message);
+                if (messageView != null) {
+                    messageView.setText(message);
+                }
             }
         });
+    }
+
+    private android.app.Dialog create() {
+        android.app.Dialog dialog;
+
+        // Starting a stream is a screen of its own, anything else waits in a sheet over the current one
+        if (activity instanceof Game || activity instanceof ShortcutTrampoline) {
+            dialog = new android.app.Dialog(activity, R.style.SceneTheme);
+            dialog.setContentView(R.layout.scene_loading);
+            ((TextView) dialog.findViewById(R.id.loading_title)).setText(title);
+        }
+        else {
+            View view = LayoutInflater.from(activity).inflate(R.layout.sheet_loading, null);
+            dialog = new Sheet(activity).title(title).content(view);
+        }
+
+        messageView = dialog.findViewById(R.id.loading_message);
+        messageView.setText(message);
+        return dialog;
     }
 
     @Override
@@ -75,23 +104,12 @@ public class SpinnerDialog implements Runnable,OnCancelListener {
 
         if (progress == null)
         {
-            progress = new ProgressDialog(activity);
-
-            progress.setTitle(title);
-            progress.setMessage(message);
-            progress.setProgressStyle(ProgressDialog.STYLE_SPINNER);
+            progress = create();
             progress.setOnCancelListener(this);
 
             // If we want to finish the activity when this is killed, make it cancellable
-            if (finish)
-            {
-                progress.setCancelable(true);
-                progress.setCanceledOnTouchOutside(false);
-            }
-            else
-            {
-                progress.setCancelable(false);
-            }
+            progress.setCancelable(finish);
+            progress.setCanceledOnTouchOutside(false);
 
             synchronized (rundownDialogs) {
                 rundownDialogs.add(this);

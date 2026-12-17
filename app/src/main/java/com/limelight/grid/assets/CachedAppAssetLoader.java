@@ -6,7 +6,6 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.AsyncTask;
 import android.view.View;
-import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -55,17 +54,15 @@ public class CachedAppAssetLoader {
     private final MemoryAssetLoader memoryLoader;
     private final DiskAssetLoader diskLoader;
     private final Bitmap placeholderBitmap;
-    private final Bitmap noAppImageBitmap;
 
     public CachedAppAssetLoader(ComputerDetails computer, double scalingDivider,
                                 NetworkAssetLoader networkLoader, MemoryAssetLoader memoryLoader,
-                                DiskAssetLoader diskLoader, Bitmap noAppImageBitmap) {
+                                DiskAssetLoader diskLoader) {
         this.computer = computer;
         this.scalingDivider = scalingDivider;
         this.networkLoader = networkLoader;
         this.memoryLoader = memoryLoader;
         this.diskLoader = diskLoader;
-        this.noAppImageBitmap = noAppImageBitmap;
         this.placeholderBitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
     }
 
@@ -195,13 +192,11 @@ public class CachedAppAssetLoader {
             final ImageView imageView = imageViewRef.get();
             final TextView textView = textViewRef.get();
             if (getLoaderTask(imageView) == this) {
-                // Set off another loader task on the network executor. This time our AsyncDrawable
-                // will use the app image placeholder bitmap, rather than an empty bitmap.
+                // Set off another loader task on the network executor, with the app's name
+                // showing on the empty cover until it's done.
                 LoaderTask task = new LoaderTask(imageView, textView, false);
-                AsyncDrawable asyncDrawable = new AsyncDrawable(imageView.getResources(), noAppImageBitmap, task);
+                AsyncDrawable asyncDrawable = new AsyncDrawable(imageView.getResources(), placeholderBitmap, task);
                 imageView.setImageDrawable(asyncDrawable);
-                imageView.startAnimation(AnimationUtils.loadAnimation(imageView.getContext(), R.anim.boxart_fadein));
-                imageView.setVisibility(View.VISIBLE);
                 textView.setVisibility(View.VISIBLE);
                 task.executeOnExecutor(networkExecutor, tuple);
             }
@@ -219,33 +214,9 @@ public class CachedAppAssetLoader {
             if (getLoaderTask(imageView) == this) {
                 // Fade in the box art
                 if (bitmap != null) {
-                    // Show the text if it's a placeholder
-                    textView.setVisibility(isBitmapPlaceholder(bitmap) ? View.VISIBLE : View.GONE);
-
+                    showArt(bitmap, imageView, textView);
                     if (imageView.getVisibility() == View.VISIBLE) {
-                        // Fade out the placeholder first
-                        Animation fadeOutAnimation = AnimationUtils.loadAnimation(imageView.getContext(), R.anim.boxart_fadeout);
-                        fadeOutAnimation.setAnimationListener(new Animation.AnimationListener() {
-                            @Override
-                            public void onAnimationStart(Animation animation) {}
-
-                            @Override
-                            public void onAnimationEnd(Animation animation) {
-                                // Fade in the new box art
-                                imageView.setImageBitmap(bitmap.bitmap);
-                                imageView.startAnimation(AnimationUtils.loadAnimation(imageView.getContext(), R.anim.boxart_fadein));
-                            }
-
-                            @Override
-                            public void onAnimationRepeat(Animation animation) {}
-                        });
-                        imageView.startAnimation(fadeOutAnimation);
-                    }
-                    else {
-                        // View is invisible already, so just fade in the new art
-                        imageView.setImageBitmap(bitmap.bitmap);
                         imageView.startAnimation(AnimationUtils.loadAnimation(imageView.getContext(), R.anim.boxart_fadein));
-                        imageView.setVisibility(View.VISIBLE);
                     }
                 }
             }
@@ -331,6 +302,20 @@ public class CachedAppAssetLoader {
                 (bitmap.originalWidth == 628 && bitmap.originalHeight == 888); // GFE 3.0
     }
 
+    // A placeholder from the PC says nothing, so the cover shows the app's name instead
+    private void showArt(ScaledBitmap bmp, ImageView imageView, TextView textView) {
+        boolean placeholder = isBitmapPlaceholder(bmp);
+        imageView.setImageBitmap(bmp.bitmap);
+        imageView.setVisibility(placeholder ? View.INVISIBLE : View.VISIBLE);
+        textView.setVisibility(placeholder ? View.VISIBLE : View.GONE);
+    }
+
+    /** The box art if it was already loaded, or null. */
+    public Bitmap getLoadedArt(NvApp app) {
+        ScaledBitmap bmp = memoryLoader.loadBitmapFromCache(new LoaderTuple(computer, app));
+        return bmp != null ? bmp.bitmap : null;
+    }
+
     public boolean populateImageView(NvApp app, ImageView imgView, TextView textView) {
         LoaderTuple tuple = new LoaderTuple(computer, app);
 
@@ -348,11 +333,8 @@ public class CachedAppAssetLoader {
         ScaledBitmap bmp = memoryLoader.loadBitmapFromCache(tuple);
         if (bmp != null) {
             // Show the bitmap immediately
-            imgView.setVisibility(View.VISIBLE);
-            imgView.setImageBitmap(bmp.bitmap);
-
-            // Show the text if it's a placeholder bitmap
-            textView.setVisibility(isBitmapPlaceholder(bmp) ? View.VISIBLE : View.GONE);
+            imgView.clearAnimation();
+            showArt(bmp, imgView, textView);
             return true;
         }
 
@@ -360,6 +342,7 @@ public class CachedAppAssetLoader {
         // via AsyncDrawable to this view.
         final LoaderTask task = new LoaderTask(imgView, textView, true);
         final AsyncDrawable asyncDrawable = new AsyncDrawable(imgView.getResources(), placeholderBitmap, task);
+        imgView.clearAnimation();
         textView.setVisibility(View.INVISIBLE);
         imgView.setVisibility(View.INVISIBLE);
         imgView.setImageDrawable(asyncDrawable);

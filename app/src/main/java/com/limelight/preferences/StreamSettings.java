@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.media.MediaCodecInfo;
 import android.os.Build;
 import android.os.Bundle;
@@ -22,10 +24,13 @@ import android.util.DisplayMetrics;
 import android.util.Range;
 import android.view.Display;
 import android.view.DisplayCutout;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.widget.ListView;
+import android.widget.TextView;
 
 import com.limelight.LimeLog;
 import com.limelight.PcView;
@@ -35,6 +40,7 @@ import com.limelight.utils.Dialog;
 import com.limelight.utils.UiHelper;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Arrays;
 
 public class StreamSettings extends Activity {
@@ -43,6 +49,60 @@ public class StreamSettings extends Activity {
 
     // HACK for Android 9
     static DisplayCutout displayCutoutP;
+
+    // Wide screens list the categories on the left and show one at a time
+    private ViewGroup categoryList;
+    private int shownCategory;
+    private int listPosition = -1;
+
+    private void createViews() {
+        setContentView(R.layout.activity_stream_settings);
+        UiHelper.notifyNewRootView(this);
+        categoryList = findViewById(R.id.settings_categories);
+    }
+
+    private void showCategories(final SettingsFragment fragment) {
+        categoryList.removeAllViews();
+        shownCategory = Math.min(shownCategory, fragment.categories.size() - 1);
+
+        for (int i = 0; i < fragment.categories.size(); i++) {
+            final int index = i;
+            TextView item = (TextView) getLayoutInflater().inflate(R.layout.settings_category, categoryList, false);
+            item.setText(fragment.categories.get(i).getTitle());
+            item.setActivated(i == shownCategory);
+            item.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+                @Override
+                public void onFocusChange(View v, boolean hasFocus) {
+                    if (hasFocus) {
+                        openCategory(fragment, index);
+                    }
+                }
+            });
+            item.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openCategory(fragment, index);
+                    if (!v.isInTouchMode()) {
+                        fragment.focusList(0);
+                    }
+                }
+            });
+            categoryList.addView(item);
+        }
+
+        if (listPosition < 0) {
+            categoryList.getChildAt(shownCategory).requestFocus();
+        }
+    }
+
+    private void openCategory(SettingsFragment fragment, int index) {
+        if (index != shownCategory) {
+            categoryList.getChildAt(shownCategory).setActivated(false);
+            categoryList.getChildAt(index).setActivated(true);
+            shownCategory = index;
+            fragment.showCategory(index);
+        }
+    }
 
     void reloadSettings() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -62,9 +122,7 @@ public class StreamSettings extends Activity {
 
         UiHelper.setLocale(this);
 
-        setContentView(R.layout.activity_stream_settings);
-
-        UiHelper.notifyNewRootView(this);
+        createViews();
     }
 
     @Override
@@ -88,6 +146,13 @@ public class StreamSettings extends Activity {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+
+        // The screen may have become wide enough for the category list, or too narrow
+        if (newConfig.screenWidthDp >= 600 != (categoryList != null)) {
+            createViews();
+            reloadSettings();
+            return;
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             Display.Mode mode = UiHelper.getDisplay(this).getMode();
@@ -124,6 +189,80 @@ public class StreamSettings extends Activity {
     public static class SettingsFragment extends PreferenceFragment {
         private int nativeResolutionStartIndex = Integer.MAX_VALUE;
         private boolean nativeFramerateShown = false;
+        private final ArrayList<PreferenceCategory> categories = new ArrayList<>();
+        private ListView list;
+
+        // The bitrate follows the resolution and the frame rate
+        private final SharedPreferences.OnSharedPreferenceChangeListener bitrateListener = new SharedPreferences.OnSharedPreferenceChangeListener() {
+            @Override
+            public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
+                Preference bitrate = findPreference(PreferenceConfiguration.BITRATE_PREF_STRING);
+                if (PreferenceConfiguration.BITRATE_PREF_STRING.equals(key) && bitrate != null) {
+                    ((SeekBarPreference) bitrate).refresh();
+                }
+            }
+        };
+
+        private void showCategory(int index) {
+            getPreferenceScreen().removeAll();
+            getPreferenceScreen().addPreference(categories.get(index));
+            list.setSelection(0);
+        }
+
+        private void focusList(int position) {
+            list.requestFocus();
+            list.setSelection(position);
+        }
+
+        @Override
+        public void onActivityCreated(Bundle savedInstanceState) {
+            super.onActivityCreated(savedInstanceState);
+
+            // The fragment sets its own divider until here
+            list.setDivider(new ColorDrawable(Color.TRANSPARENT));
+            list.setDividerHeight((int) (6 * getResources().getDisplayMetrics().density));
+
+            final StreamSettings activity = (StreamSettings) getActivity();
+            PreferenceScreen screen = getPreferenceScreen();
+            if (activity.categoryList != null) {
+                for (int i = 0; i < screen.getPreferenceCount(); i++) {
+                    PreferenceCategory category = (PreferenceCategory) screen.getPreference(i);
+                    category.setLayoutResource(R.layout.pref_category_none);
+                    categories.add(category);
+                }
+                activity.showCategories(this);
+                showCategory(activity.shownCategory);
+
+                list.setOnKeyListener(new View.OnKeyListener() {
+                    @Override
+                    public boolean onKey(View v, int keyCode, KeyEvent event) {
+                        // Back to the category these settings belong to, whichever is the nearest
+                        boolean rtl = v.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                        return keyCode == (rtl ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT) &&
+                                event.getAction() == KeyEvent.ACTION_DOWN &&
+                                activity.categoryList.getChildAt(activity.shownCategory).requestFocus();
+                    }
+                });
+            }
+
+            // Stay on the same row when the settings had to be reloaded
+            if (activity.listPosition >= 0) {
+                focusList(activity.listPosition);
+                activity.listPosition = -1;
+            }
+        }
+
+        @Override
+        public void onResume() {
+            super.onResume();
+            getPreferenceManager().getSharedPreferences().registerOnSharedPreferenceChangeListener(bitrateListener);
+        }
+
+        @Override
+        public void onPause() {
+            super.onPause();
+            getPreferenceManager().getSharedPreferences().unregisterOnSharedPreferenceChangeListener(bitrateListener);
+        }
 
         private void setValue(String preferenceKey, String value) {
             ListPreference pref = (ListPreference) findPreference(preferenceKey);
@@ -266,7 +405,30 @@ public class StreamSettings extends Activity {
         @Override
         public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
             View view = super.onCreateView(inflater, container, savedInstanceState);
-            UiHelper.applyStatusBarPadding(view);
+            view.setPadding(0, 0, 0, 0);
+
+            boolean wide = ((StreamSettings) getActivity()).categoryList != null;
+            int side = wide ? 0 : getResources().getDimensionPixelSize(R.dimen.screen_h);
+            int top = wide ? getResources().getDimensionPixelSize(R.dimen.screen_v) : 0;
+            float density = getResources().getDisplayMetrics().density;
+
+            list = view.findViewById(android.R.id.list);
+            list.setPadding(side, top, side, (int) (24 * density));
+            list.setClipToPadding(false);
+            list.setSelector(android.R.color.transparent);
+            list.setVerticalScrollBarEnabled(false);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                list.setDefaultFocusHighlightEnabled(false);
+            }
+            list.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+                @Override
+                public void onFocusChange(View v, boolean hasFocus) {
+                    // Rows only show the selection while the list has the focus
+                    list.invalidateViews();
+                }
+            });
+
+            UiHelper.applyStatusBarPadding(list);
             return view;
         }
 
@@ -562,6 +724,7 @@ public class StreamSettings extends Activity {
                             // Ensure the activity is still open when this timeout expires
                             StreamSettings settingsActivity = (StreamSettings) SettingsFragment.this.getActivity();
                             if (settingsActivity != null) {
+                                settingsActivity.listPosition = list.isFocused() ? list.getSelectedItemPosition() : -1;
                                 settingsActivity.reloadSettings();
                             }
                         }
