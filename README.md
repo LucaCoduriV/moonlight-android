@@ -4,6 +4,14 @@ Moonlit is [Moonlight for Android](https://github.com/moonlight-stream/moonlight
 TV across the room and a remote or gamepad. It is a personal fork, not an official Moonlight release: please don't report
 its bugs to the Moonlight team.
 
+![The library: box art in a row, the running game first](docs/screenshots/library.png)
+
+| All games | Choose a PC | Settings |
+| --- | --- | --- |
+| ![Every game in a grid](docs/screenshots/all-games.png) | ![The PC list](docs/screenshots/pcs.png) | ![The settings](docs/screenshots/settings.png) |
+
+The games and PCs in these pictures are made up.
+
 * The library puts box art first: what is running, then what you played last, then the rest by name. Down opens the full grid.
 * The PC list, pairing, settings and every dialog are drawn for a TV. Phones and tablets get the same look with touch layouts.
 * It has its own application ID (`io.github.lucacoduriv.moonlit`), so it installs beside Moonlight and keeps its own pairing and settings.
