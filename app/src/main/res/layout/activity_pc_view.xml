@@ -142,7 +142,7 @@
                 android:id="@+id/no_pc_found_layout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical">
+                android:layout_marginTop="@dimen/title_gap">
 
                 <ProgressBar
                     android:layout_width="26dp"
@@ -150,12 +150,12 @@
                     android:indeterminateTint="@color/text" />
 
                 <TextView
+                    android:id="@+id/searching_text"
                     style="@style/Text.Soft"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="16dp"
-                    android:maxWidth="520dp"
-                    android:text="@string/searching_pc" />
+                    android:maxWidth="520dp" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

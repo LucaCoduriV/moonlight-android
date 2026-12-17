@@ -1,3 +1,18 @@
+# Moonlit
+
+Moonlit is [Moonlight for Android](https://github.com/moonlight-stream/moonlight-android) with a new interface, made for a
+TV across the room and a remote or gamepad. It is a personal fork, not an official Moonlight release: please don't report
+its bugs to the Moonlight team.
+
+* The library puts box art first: what is running, then what you played last, then the rest by name. Down opens the full grid.
+* The PC list, pairing, settings and every dialog are drawn for a TV. Phones and tablets get the same look with touch layouts.
+* It has its own application ID (`io.github.lucacoduriv.moonlit`), so it installs beside Moonlight and keeps its own pairing and settings.
+* Streaming, decoding, input and the pairing protocol are Moonlight's, unchanged.
+
+Like Moonlight, it is licensed under the [GPL-3.0](LICENSE.txt). The [Outfit](https://github.com/Outfitio/Outfit-Fonts) typeface is under the [SIL Open Font License](licenses/Outfit-OFL.txt).
+
+Everything below is Moonlight's own README, and all credit for the app goes to its authors.
+
 # Moonlight Android
 
 [![CI](https://github.com/moonlight-stream/moonlight-android/actions/workflows/ci.yml/badge.svg)](https://github.com/moonlight-stream/moonlight-android/actions/workflows/ci.yml)

@@ -157,6 +157,9 @@ public class PcView extends Activity {
         }
 
         noPcFoundLayout = findViewById(R.id.no_pc_found_layout);
+        // The translations separate their two sentences with empty lines and stray spaces
+        ((TextView) findViewById(R.id.searching_text)).setText(
+                getString(R.string.searching_pc).replaceAll("\\s*\n\\s*", "\n"));
         cards = findViewById(R.id.pc_cards);
         for (ComputerDetails details : computers.values()) {
             showCard(details);

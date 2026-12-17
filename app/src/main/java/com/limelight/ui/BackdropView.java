@@ -5,11 +5,9 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -19,23 +17,23 @@ import android.view.View;
 import com.limelight.R;
 
 import java.io.File;
+import java.util.Random;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * The room the library sits in, lit by the focused game's box art. The art is read very small and blurred
- * once on a worker thread, then only stretched, so drawing it costs one textured rectangle.
+ * The room the library sits in, lit by the focused game's box art. The whole picture is made once
+ * on a worker thread, so drawing it costs one textured rectangle.
  */
 public class BackdropView extends View {
     private static final int WIDTH = 96, HEIGHT = 54;
     private static final int FADE_MS = 420;
-    private static final int STRENGTH = 200;
+    private static final float STRENGTH = 0.78f;
+    private static final int OUT_WIDTH = 960, OUT_HEIGHT = 540;
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
-    private final Paint side = new Paint(Paint.DITHER_FLAG);
-    private final Paint floor = new Paint(Paint.DITHER_FLAG);
     private final RectF bounds = new RectF();
     private final Drawable night;
 
@@ -70,7 +68,7 @@ public class BackdropView extends View {
             @Override
             public void run() {
                 final boolean missing = art != null && !art.exists();
-                final Bitmap light = art == null || missing ? null : blur(art);
+                final Bitmap light = art == null || missing ? null : render(art);
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
@@ -121,28 +119,18 @@ public class BackdropView extends View {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         bounds.set(0, 0, w, h);
         night.setBounds(0, 0, w, h);
-        side.setShader(new LinearGradient(0, 0, w, 0,
-                new int[]{0xB8050609, 0x58050609, 0x88050609}, new float[]{0, 0.6f, 1}, Shader.TileMode.CLAMP));
-        floor.setShader(new LinearGradient(0, h, 0, h * 0.4f, 0xB8050609, 0x00050609, Shader.TileMode.CLAMP));
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         night.draw(canvas);
         if (previous != null) {
-            paint.setAlpha((int) (STRENGTH * (current == null ? 1 - fade : 1)));
+            paint.setAlpha((int) (255 * (current == null ? 1 - fade : 1)));
             canvas.drawBitmap(previous, null, bounds, paint);
         }
         if (current != null) {
-            paint.setAlpha((int) (STRENGTH * fade));
+            paint.setAlpha((int) (255 * fade));
             canvas.drawBitmap(current, null, bounds, paint);
-        }
-        if (previous != null || current != null) {
-            float amount = current != null && previous != null ? 1 : current != null ? fade : 1 - fade;
-            side.setAlpha((int) (255 * amount));
-            floor.setAlpha((int) (255 * amount));
-            canvas.drawRect(bounds, side);
-            canvas.drawRect(bounds, floor);
         }
     }
 
@@ -151,7 +139,54 @@ public class BackdropView extends View {
         worker.shutdownNow();
     }
 
-    private static Bitmap blur(File art) {
+    /** The light of this art, darker behind the text and the row. */
+    private static Bitmap render(File art) {
+        int[] light = blur(art);
+        if (light == null) {
+            return null;
+        }
+
+        float[][] small = new float[3][WIDTH * HEIGHT];
+        int[] ink = {0x05, 0x06, 0x09};
+        for (int y = 0; y < HEIGHT; y++) {
+            float floor = 0.72f * Math.max(0, (y / (HEIGHT - 1f) - 0.4f) / 0.6f);
+            for (int x = 0; x < WIDTH; x++) {
+                float across = x / (WIDTH - 1f);
+                float side = across < 0.6f ? 0.72f - 0.37f * across / 0.6f : 0.35f + 0.18f * (across - 0.6f) / 0.4f;
+                float amount = STRENGTH * (1 - side) * (1 - floor);
+                int p = light[y * WIDTH + x];
+                for (int c = 0; c < 3; c++) {
+                    small[c][y * WIDTH + x] = ink[c] + ((p >> (16 - 8 * c) & 255) - ink[c]) * amount;
+                }
+            }
+        }
+
+        // Dark gradients show as bands on a TV, so a little noise goes in before the colours are rounded
+        Random random = new Random(1);
+        int[] out = new int[OUT_WIDTH * OUT_HEIGHT];
+        for (int y = 0; y < OUT_HEIGHT; y++) {
+            float v = y * (HEIGHT - 1f) / (OUT_HEIGHT - 1);
+            int row = Math.min((int) v, HEIGHT - 2);
+            v -= row;
+            for (int x = 0; x < OUT_WIDTH; x++) {
+                float u = x * (WIDTH - 1f) / (OUT_WIDTH - 1);
+                int i = Math.min((int) u, WIDTH - 2);
+                u -= i;
+                i += row * WIDTH;
+                int color = 0xFF;
+                for (int c = 0; c < 3; c++) {
+                    float[] s = small[c];
+                    float value = (s[i] * (1 - u) + s[i + 1] * u) * (1 - v) +
+                            (s[i + WIDTH] * (1 - u) + s[i + WIDTH + 1] * u) * v;
+                    color = color << 8 | Math.min(255, (int) (value + random.nextFloat()));
+                }
+                out[y * OUT_WIDTH + x] = color;
+            }
+        }
+        return Bitmap.createBitmap(out, OUT_WIDTH, OUT_HEIGHT, Bitmap.Config.ARGB_8888);
+    }
+
+    private static int[] blur(File art) {
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(art.getAbsolutePath(), options);
@@ -179,8 +214,8 @@ public class BackdropView extends View {
             pixels = boxBlur(pixels, WIDTH, HEIGHT, 1, WIDTH);
             pixels = boxBlur(pixels, HEIGHT, WIDTH, WIDTH, 1);
         }
-        small.setPixels(pixels, 0, WIDTH, 0, 0, WIDTH, HEIGHT);
-        return small;
+        small.recycle();
+        return pixels;
     }
 
     private static int[] boxBlur(int[] in, int length, int lines, int step, int lineStep) {
